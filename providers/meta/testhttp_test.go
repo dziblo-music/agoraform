@@ -62,6 +62,7 @@ type graphServer struct {
 	creativeCreateFailure   bool
 	adCreateFailure         bool
 	adRefreshFailures       int
+	creativeReadFailures    int
 	imageUploadFailure      bool
 	videoUploadFailure      bool
 	videoProcessingPolls    int
@@ -512,6 +513,12 @@ func (s *graphServer) serve(w http.ResponseWriter, r *http.Request) {
 		}
 		writeJSON(w, s.videos[path])
 	case r.Method == http.MethodGet && s.creatives[path] != nil:
+		if s.creativeReadFailures > 0 {
+			s.creativeReadFailures--
+			w.WriteHeader(http.StatusInternalServerError)
+			_, _ = io.WriteString(w, `{"error":{"message":"temporary creative read failure","code":1,"is_transient":true}}`)
+			return
+		}
 		if s.pendingCreativeDel[path] {
 			if s.staleCreativeReads > 0 {
 				s.staleCreativeReads--

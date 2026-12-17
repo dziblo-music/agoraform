@@ -88,6 +88,19 @@ resources:
         $ref: meta.image.instagram_trial_hero
       urlTags: utm_source=meta&utm_medium=paid_social&utm_campaign={{campaign.name}}&utm_content={{ad.name}}
 
+  # A video creative instead references a meta.video. Without a thumbnail it
+  # uses Meta's preferred generated thumbnail; to choose one, declare the
+  # image as a meta.image and reference it (or use thumbnailImageHash for an
+  # image already in the ad account). The thumbnail is immutable after create.
+  #
+  # - address: meta.ad_creative.instagram_trial_video
+  #   attributes:
+  #     ...same page, copy, destination and CTA fields as above...
+  #     video:
+  #       $ref: meta.video.product_demo
+  #     thumbnail:
+  #       $ref: meta.image.instagram_trial_hero
+
   - address: meta.ad.instagram_trial
     attributes:
       name: Instagram Trial Ad
