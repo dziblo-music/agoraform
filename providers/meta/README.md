@@ -200,6 +200,53 @@ be an existing external Meta identifier **or** a logical `$ref` to a managed
     urlTags: utm_source=meta&utm_medium=paid_social&utm_campaign={{campaign.name}}&utm_content={{ad.name}}
 ```
 
+### Video thumbnails
+
+Without a thumbnail setting, a video creative uses the thumbnail Meta prefers
+among the ones it generated for the video, sent as `video_data.image_url`.
+The example above does this.
+
+To choose the thumbnail yourself, declare the image as a `meta.image` resource
+and point `thumbnail` at it. Agoraform uploads the image first and creates the
+creative with `video_data.image_hash`:
+
+```yaml
+- address: meta.image.product_demo_thumbnail
+  attributes:
+    source:
+      file: product-demo-thumbnail.jpg
+
+- address: meta.ad_creative.instagram_video
+  attributes:
+    name: Instagram Trial Video
+    pageId: "123456789012345"
+    destinationUrl: https://example.com/trial
+    primaryText: Start organizing your catalog today.
+    headline: Start Your Free Trial
+    callToAction: LEARN_MORE
+    video:
+      $ref: meta.video.product_demo
+    thumbnail:
+      $ref: meta.image.product_demo_thumbnail
+```
+
+For an image already uploaded to the ad account outside Agoraform, use
+`thumbnailImageHash: <hash>` instead. `thumbnail` and `thumbnailImageHash` are
+mutually exclusive, accept only a `meta.image` reference or an image hash, and
+are rejected on image creatives.
+
+Agoraform records the thumbnail a creative was created with in
+`agoraform.state.json`, as the creative's `fingerprint` (`thumbnail:<hash>`),
+and plans against that record rather than against what Meta returns for the
+thumbnail. A `thumbnail` reference and a `thumbnailImageHash` with the same
+hash are equivalent. Like the rest of the creative content, the thumbnail is
+immutable: adding, removing or changing it fails planning, so declare a new
+logical creative instead. Imported creatives and creatives created before this
+setting existed are recorded as using Meta's generated thumbnail, so adding a
+thumbnail to one of them also fails planning.
+
+### Static creatives and object story mapping
+
 For a static creative, use `image: { $ref: meta.image.NAME }` or an existing
 account `imageHash`. The supported v26.0 `object_story_spec` mapping is intentionally
 narrow: `page_id`, optional `instagram_user_id`, and exactly one `link_data`
@@ -214,8 +261,8 @@ and `SIGN_UP`. `START_TRIAL` is a conversion event/category, not a creative CTA
 in the pinned v26.0 API; use `LEARN_MORE` or `SIGN_UP` for this workflow.
 
 Meta permits updating an Ad Creative's name, so Agoraform reconciles `name` in
-place. Page/Instagram identity, destination, copy, CTA, media mode/id, and URL
-tags are immutable after creation. Changing any of those fields fails planning
+place. Page/Instagram identity, destination, copy, CTA, media mode/id, video
+thumbnail, and URL tags are immutable after creation. Changing any of those fields fails planning
 with guidance to declare a new logical creative and repoint the future ad
 resource. Agoraform never performs a hidden replacement.
 

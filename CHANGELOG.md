@@ -31,6 +31,15 @@ prints the SemVer identifier without the prefix (`0.5.0`).
 
 ### Added
 
+- Meta video ad creatives accept an optional explicit thumbnail:
+  `thumbnail: {$ref: meta.image.<name>}` for a local image file that
+  Agoraform uploads, or `thumbnailImageHash` for an image already in the ad
+  account. The creative is created with `video_data.image_hash`; without a
+  thumbnail it keeps using Meta's preferred generated thumbnail. The chosen
+  thumbnail is recorded in local state, so re-planning shows no diff
+  whatever Meta returns on read, and changing it fails planning like other
+  immutable creative content.
+
 - External resources. A manifest can declare `lifecycle.ownership: external`
   and reference an existing object through `$ref` without Agoraform creating,
   updating, or destroying it. `agoraform import --external` binds that
