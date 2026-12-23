@@ -132,7 +132,7 @@ var lifecycleByType = map[string]ResourceLifecycle{
 		Create:          CreateSupported,
 		Update:          UpdateSupported,
 		MutableFields:   []string{AttrName},
-		ImmutableFields: []string{AttrPageID, AttrInstagramUserID, AttrDestinationURL, AttrPrimaryText, AttrHeadline, AttrDescription, AttrCallToAction, AttrImageHash, AttrImageRef, AttrVideoID, AttrVideoRef, AttrURLTags},
+		ImmutableFields: []string{AttrPageID, AttrInstagramUserID, AttrDestinationURL, AttrPrimaryText, AttrHeadline, AttrDescription, AttrCallToAction, AttrImageHash, AttrImageRef, AttrVideoID, AttrVideoRef, AttrThumbnailRef, AttrThumbnailHash, AttrURLTags},
 		ImportSupported: true,
 		Destroy:         provider.DestroyDelete,
 		TerminalState:   "status=DELETED or not found after DELETE",

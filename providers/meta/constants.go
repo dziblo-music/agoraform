@@ -79,6 +79,16 @@ const (
 	// AttrVideoID. The plan engine resolves the reference at apply time and
 	// sends the provider-native video id only after Meta reports the video ready.
 	AttrVideoRef = "video"
+	// AttrThumbnailRef is the optional managed thumbnail of a video
+	// meta.ad_creative. It accepts a $ref to a meta.image resource, is
+	// mutually exclusive with AttrThumbnailHash, and is sent to Meta as
+	// video_data.image_hash. Without either attribute the creative uses
+	// Meta's preferred generated video thumbnail.
+	AttrThumbnailRef = "thumbnail"
+	// AttrThumbnailHash is the optional Meta image hash of a video creative
+	// thumbnail uploaded outside Agoraform. It is mutually exclusive with
+	// AttrThumbnailRef.
+	AttrThumbnailHash = "thumbnailImageHash"
 	// AttrURLTags is Meta's provider-native destination URL parameter string.
 	AttrURLTags = "urlTags"
 	// AttrAdSet and AttrCreative are logical references from an ad to its

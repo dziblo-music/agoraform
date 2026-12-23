@@ -1019,10 +1019,37 @@ managed `meta.image` / `meta.video`:
 | `description` | no | Optional description. |
 | `callToAction` | yes | `GET_STARTED`, `LEARN_MORE`, or `SIGN_UP`. |
 | `imageHash` / `image` / `videoId` / `video` | yes | Exactly one media source: an external Meta identifier or a `$ref` to `meta.image` / `meta.video`. |
+| `thumbnail` / `thumbnailImageHash` | no | Video creatives only, at most one: a `$ref` to a `meta.image` or an external Meta image hash used as the video thumbnail. Without either, Meta's preferred generated thumbnail is used. |
 | `urlTags` | no | Query-string parameters without a leading `?`. |
 
-Only `name` is mutable. To change identity, copy, destination, CTA, media, or
-URL tags, declare a new creative and update the ad's `creative` reference.
+A video creative with a chosen thumbnail:
+
+```yaml
+- address: meta.image.product_demo_thumbnail
+  attributes:
+    source:
+      file: product-demo-thumbnail.jpg
+
+- address: meta.ad_creative.instagram_video
+  attributes:
+    name: Instagram Trial Video
+    pageId: "123456789012345"
+    destinationUrl: https://example.com/trial
+    primaryText: Start organizing your catalog today.
+    headline: Start Your Free Trial
+    callToAction: LEARN_MORE
+    video:
+      $ref: meta.video.product_demo
+    thumbnail:
+      $ref: meta.image.product_demo_thumbnail
+```
+
+The thumbnail a creative was created with is recorded in
+`agoraform.state.json`, and plans compare against that record, not against
+what Meta returns.
+
+Only `name` is mutable. To change identity, copy, destination, CTA, media,
+video thumbnail, or URL tags, declare a new creative and update the ad's `creative` reference.
 A genuine rename still plans an update. Meta's generated suffix does not.
 
 ### `meta.ad`
