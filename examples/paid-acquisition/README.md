@@ -17,10 +17,12 @@ go test ./examples -run 'TestManifestsRemainValid|TestPaid' -count=1
 These tests use fake provider settings and assemble the base and both
 [variants](variants/README.md) in isolation. They check references, local
 assets, placements and explicit pauses without contacting ad platforms.
-The tests run CLI validation
-with connection checks stubbed. A standalone CLI invocation checks
-provider connectivity and belongs in the authorized lifecycle below.
-Never use fixture identities for provider operations.
+The CLI tests stub connection checks and block HTTP requests. A standalone
+CLI invocation checks provider connectivity and belongs in the authorized
+lifecycle below.
+Never use fixture identities for provider operations. See the
+[guarded copy workflow](../../docs/release.md#v070-example-verification)
+for offline checks against substituted inputs.
 
 The two 1200-square PNGs and four-second silent H.264 MP4 in `assets/`
 are generated CC0 placeholders. Replace them with finished, rights-cleared

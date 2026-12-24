@@ -1,14 +1,11 @@
 package examples_test
 
 import (
-	"bytes"
 	"context"
-	"github.com/dziblo-music/agoraform/internal/cli"
-	"github.com/dziblo-music/agoraform/internal/provider"
-	"github.com/dziblo-music/agoraform/providers/googleads"
-	"github.com/dziblo-music/agoraform/providers/matomo"
-	"github.com/dziblo-music/agoraform/providers/meta"
+	"errors"
+	"flag"
 	"io"
+	"net/http"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -16,8 +13,13 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/dziblo-music/agoraform/internal/cli"
 	"github.com/dziblo-music/agoraform/internal/graph"
 	"github.com/dziblo-music/agoraform/internal/manifest"
+	"github.com/dziblo-music/agoraform/internal/provider"
+	"github.com/dziblo-music/agoraform/providers/googleads"
+	"github.com/dziblo-music/agoraform/providers/matomo"
+	"github.com/dziblo-music/agoraform/providers/meta"
 )
 
 // Replace only the network probes. Keep the real CLI, output schemas,
@@ -30,22 +32,29 @@ func (offlineGoogle) CheckConnection(context.Context) error { return nil }
 func (offlineMeta) CheckConnection(context.Context) error   { return nil }
 func (offlineMatomo) CheckConnection(context.Context) error { return nil }
 
+type blockedHTTP struct{ t *testing.T }
+
+func (b blockedHTTP) RoundTrip(*http.Request) (*http.Response, error) {
+	b.t.Error("unexpected HTTP request during offline validation")
+	return nil, errors.New("HTTP blocked")
+}
+
 func validatePaidExample(t *testing.T, m *manifest.Manifest, _ string) {
 	reg := provider.NewRegistry()
-	providers := exampleProviders(m)
+	client := &http.Client{Transport: blockedHTTP{t}}
 	for _, p := range []provider.Provider{
-		offlineGoogle{providers[googleads.Name].(*googleads.Provider)},
-		offlineMeta{providers[meta.Name].(*meta.Provider)},
-		offlineMatomo{providers[matomo.Name].(*matomo.Provider)},
+		offlineGoogle{googleads.NewWithHTTPClient(googleads.Config{CustomerID: "1234567890"}, client)},
+		offlineMeta{meta.NewWithHTTPClient(meta.Config{AdAccountID: "act_123456789012345"}, client)},
+		offlineMatomo{matomo.NewWithHTTPClient(matomo.Config{BaseURL: "https://matomo.example.com", SiteID: "1", TokenAuth: "dummy"}, client)},
 	} {
 		if err := reg.Register(p); err != nil {
 			t.Fatal(err)
 		}
 	}
-	var stderr bytes.Buffer
-	streams := cli.IOStreams{In: strings.NewReader(""), Out: io.Discard, ErrOut: &stderr}
+
+	streams := cli.IOStreams{In: strings.NewReader(""), Out: io.Discard, ErrOut: io.Discard}
 	if cli.ExecuteWithRegistry(streams, []string{"validate", m.BaseDir}, reg) != cli.ExitOK {
-		t.Fatal(stderr.String())
+		t.Fatal("offline CLI validation failed")
 	}
 }
 
@@ -77,11 +86,24 @@ func forPaidExamples(t *testing.T, check func(*testing.T, *manifest.Manifest, st
 	}
 }
 
+var paidDir = flag.String("paid-dir", "", "also validate this guarded private directory")
+var paidVariant = flag.String("paid-variant", "base", "variant for the private directory")
+
 func TestPaidAcquisitionGraph(t *testing.T) {
-	forPaidExamples(t, checkPaidGraph)
+	forPaidExamples(t, func(t *testing.T, m *manifest.Manifest, variant string) { checkPaidGraph(t, m, variant, false) })
+	if *paidDir != "" {
+		t.Run("guarded-copy", func(t *testing.T) {
+			m, err := manifest.Load(*paidDir)
+			if err != nil {
+				t.Fatal("cannot load private copy")
+			}
+			validatePaidExample(t, m, *paidVariant)
+			checkPaidGraph(t, m, *paidVariant, true)
+		})
+	}
 }
 
-func checkPaidGraph(t *testing.T, m *manifest.Manifest, variant string) {
+func checkPaidGraph(t *testing.T, m *manifest.Manifest, variant string, private bool) {
 	if _, err := graph.Build(m.Resources); err != nil {
 		t.Fatal(err)
 	}
@@ -206,7 +228,22 @@ func checkPaidGraph(t *testing.T, m *manifest.Manifest, variant string) {
 	attr(set, "startTime", "2030-04-01T00:00:00Z")
 	attr(set, "endTime", "2030-05-01T00:00:00Z")
 	target := map[string]any{"countries": []any{"US"}, "publisherPlatforms": []any{"INSTAGRAM"}, "instagramPositions": []any{"FEED", "STORIES", "REELS"}}
-	if variant == "meta-external" {
+	// The guard compares substituted values to the private inputs. Check
+	// public placeholders only in the committed examples.
+
+	if variant == "meta-external" && private {
+		targeting, _ := resourceByAddress(t, m.Resources, set).Attributes["targeting"].(map[string]any)
+		audiences, _ := targeting["excludedCustomAudiences"].([]any)
+		if len(audiences) != 1 {
+			t.Fatal("missing audience exclusion")
+		}
+		audience, _ := audiences[0].(map[string]any)
+		id, _ := audience["id"].(string)
+		if id == "" {
+			t.Fatal("missing audience ID")
+		}
+		target["excludedCustomAudiences"] = []any{map[string]any{"id": id}}
+	} else if variant == "meta-external" {
 		target["excludedCustomAudiences"] = []any{map[string]any{"id": "3"}}
 	}
 	attr(set, "targeting", target)
@@ -217,15 +254,21 @@ func checkPaidGraph(t *testing.T, m *manifest.Manifest, variant string) {
 		ad, creative := "meta.ad."+name, "meta.ad_creative."+name
 		edge(ad, "adSet", set)
 		edge(ad, "creative", creative)
-		attr(creative, "pageId", "1")
-		attr(creative, "instagramUserId", "2")
+		if !private {
+			attr(creative, "pageId", "1")
+			attr(creative, "instagramUserId", "2")
+		}
 		attr(creative, "urlTags", "utm_source=meta&utm_medium=paid_social&utm_campaign={{campaign.name}}&utm_content={{ad.name}}")
 		switch {
 		case name == "demo":
 			edge(creative, "video", "meta.video.demo")
 			edge(creative, "thumbnail", "meta.image.team")
 		case name == "trial" && variant == "meta-external":
-			attr(creative, "imageHash", strings.Repeat("a", 32))
+			if !private {
+				attr(creative, "imageHash", strings.Repeat("a", 32))
+			} else if resourceByAddress(t, m.Resources, creative).Attributes["imageHash"] == nil {
+				t.Fatal("missing external image")
+			}
 		case name == "trial":
 			edge(creative, "image", "meta.image.plan")
 		default:
