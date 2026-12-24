@@ -46,6 +46,13 @@ func (c *Client) UploadVideoResumable(ctx context.Context, path, filename string
 		filename = "upload.mp4"
 	}
 
+	// Verify the source before allocating a remote video ID. Reuse the
+	// verified snapshot for every chunk and retry when it supports ReadAt.
+	source, err := open()
+	if err != nil {
+		return "", fmt.Errorf("open video source: %w", err)
+	}
+	defer source.Close()
 	var started videoUploadOffsets
 	if err := c.postVideoForm(ctx, path, url.Values{
 		"file_size":    {strconv.FormatInt(size, 10)},
@@ -74,14 +81,24 @@ func (c *Client) UploadVideoResumable(ctx context.Context, path, filename string
 		var transferred videoUploadOffsets
 		var transferErr error
 		for attempt := 0; attempt < maxVideoChunkRetries; attempt++ {
-			rc, openErr := open()
-			if openErr != nil {
-				return videoID, fmt.Errorf("transfer resumable upload: open source: %w", openErr)
-			}
-			if start > 0 {
-				if _, copyErr := io.CopyN(io.Discard, rc, start); copyErr != nil {
-					_ = rc.Close()
-					return videoID, fmt.Errorf("transfer resumable upload: seek to offset %d: %w", start, copyErr)
+			var rc io.ReadCloser
+			if reader, ok := source.(io.ReaderAt); ok {
+				rc = io.NopCloser(io.NewSectionReader(reader, start, end-start))
+			} else {
+				if step == 0 && attempt == 0 {
+					rc = io.NopCloser(source)
+				} else {
+					var openErr error
+					rc, openErr = open()
+					if openErr != nil {
+						return videoID, fmt.Errorf("transfer resumable upload: open source: %w", openErr)
+					}
+				}
+				if start > 0 {
+					if _, copyErr := io.CopyN(io.Discard, rc, start); copyErr != nil {
+						_ = rc.Close()
+						return videoID, fmt.Errorf("transfer resumable upload: seek to offset %d: %w", start, copyErr)
+					}
 				}
 			}
 			chunkSize := end - start

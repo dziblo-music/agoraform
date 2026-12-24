@@ -190,3 +190,30 @@ func (p *failingOnceDestroyer) Destroy(ctx context.Context, res resource.Resourc
 func (p *failingOnceDestroyer) DestroyCapability(res resource.Resource) (provider.DestroyCapability, error) {
 	return p.Provider.(provider.Destroyer).DestroyCapability(res)
 }
+
+func TestDestroyIndependentFailureRetainsImportedExternal(t *testing.T) {
+	t.Parallel()
+	inner := fake.New()
+	ext := externalWidget(t, "reference", "")
+	managed := widget(t, "independent", resource.Attributes{fake.AttrTitle: "Independent"})
+	seedExternal(t, inner, managed, "widget-2")
+	st := mustStore(t)
+	if err := st.RecordExternal(ext.Address, resource.Identity{ID: "widget-1"}); err != nil {
+		t.Fatal(err)
+	}
+	bind(t, st, managed, "widget-2")
+	p := &failingOnceDestroyer{Provider: inner}
+	desired := []resource.Resource{ext, managed}
+	result, err := destroy.Run(context.Background(), desired, lookupProvider(p), st, nil, nil)
+	if err == nil || result.Failed != 1 || result.ExternalReleased != 0 {
+		t.Fatalf("first run: %+v, %v", result, err)
+	}
+	if id, ok, err := st.Identity(ext.Address); err != nil || !ok || id.ID != "widget-1" {
+		t.Fatal("lost imported identity")
+	}
+	result, err = destroy.Run(context.Background(), desired, lookupProvider(p), st, nil, nil)
+	if err != nil || result.Destroyed != 1 || result.ExternalReleased != 1 {
+		t.Fatalf("retry: %+v, %v", result, err)
+	}
+	assertMissing(t, st, ext.Address, managed.Address)
+}

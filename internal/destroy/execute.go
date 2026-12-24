@@ -120,12 +120,20 @@ func Run(ctx context.Context, desired []resource.Resource, lookup Lookup, st Sto
 		return result, errors.Join(run.incompleteError(finalized.skipped), err)
 	}
 
+	incomplete := run.incompleteError(finalized.skipped)
+	if incomplete == nil {
+		err = run.releaseExternals(ctx, st, out)
+		result.ExternalReleased = run.result.ExternalReleased
+		if err != nil {
+			return result, err
+		}
+	}
 	result.Remaining = planned.RemainingCount()
 	if result.Destroyed+result.AlreadyAbsent+result.Removed+result.Failed+result.Skipped > 0 || len(planned.Finalizations) > 0 || result.Remaining > 0 {
 		fmt.Fprintln(out)
 	}
 	fmt.Fprint(out, FormatResult(result))
-	if incomplete := run.incompleteError(finalized.skipped); incomplete != nil {
+	if incomplete != nil {
 		return result, incomplete
 	}
 	if result.Remaining > 0 {
@@ -153,12 +161,16 @@ func Execute(ctx context.Context, p *Plan, desired []resource.Resource, lookup L
 	if incomplete := run.incompleteError(nil); incomplete != nil {
 		return run.result, incomplete
 	}
-	return run.result, nil
+	if p != nil && len(p.Finalizations) == 0 {
+		err = run.releaseExternals(ctx, st, out)
+	}
+	return run.result, err
 }
 
 // execution records per-resource outcomes so Run can decide which provider
 // finalizations may run and which deferred bindings may be removed.
 type execution struct {
+	external  []Change
 	result    Result
 	completed []Change
 	failures  []Failure
@@ -251,10 +263,7 @@ func execute(ctx context.Context, p *Plan, desired []resource.Resource, lookup L
 		}
 
 		if change.Kind == KindExternal {
-			if err := releaseExternal(change, st, out); err != nil {
-				return run, err
-			}
-			run.result.ExternalReleased++
+			run.external = append(run.external, change)
 			continue
 		}
 
@@ -404,10 +413,20 @@ func preflight(changes []Change, lookup Lookup) error {
 	return nil
 }
 
-func releaseExternal(change Change, st Store, out io.Writer) error {
-	fmt.Fprintf(out, "%s: releasing local external binding (remote object unchanged)...\n", change.Address)
-	if err := st.Remove(change.Address); err != nil {
-		return destroyError(change.Address, string(KindExternal), err)
+// Imported IDs may be the only way to resolve references on retry.
+func (e *execution) releaseExternals(ctx context.Context, st Store, out io.Writer) error {
+	if out == nil {
+		out = io.Discard
+	}
+	for _, change := range e.external {
+		if ctx != nil && ctx.Err() != nil {
+			return ctx.Err()
+		}
+		fmt.Fprintf(out, "%s: releasing local external binding (remote object unchanged)...\n", change.Address)
+		if err := st.Remove(change.Address); err != nil {
+			return destroyError(change.Address, string(KindExternal), err)
+		}
+		e.result.ExternalReleased++
 	}
 	return nil
 }
