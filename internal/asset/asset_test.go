@@ -430,3 +430,60 @@ func bytesOf(n int, b byte) []byte {
 	}
 	return out
 }
+
+func TestOpenUsesOnlyReviewedBytes(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	path := filepath.Join(dir, "hero")
+	writeFile(t, path, []byte("reviewed"))
+	root, err := asset.NewRoot(dir, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	local, err := root.Resolve("hero")
+	if err != nil {
+		t.Fatal(err)
+	}
+	stream, err := local.Open()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer stream.Close()
+	writeFile(t, path, []byte("replaced"))
+	got, err := io.ReadAll(stream)
+	if err != nil || string(got) != "reviewed" {
+		t.Fatal("stream changed after verification")
+	}
+	if r, err := local.Open(); err == nil {
+		r.Close()
+		t.Fatal("accepted same-size replacement")
+	}
+}
+
+func TestOpenRejectsSymlinkSwapWithIdenticalContent(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	path := filepath.Join(dir, "hero")
+	outside := filepath.Join(t.TempDir(), "hero")
+	for _, name := range []string{path, outside} {
+		writeFile(t, name, []byte("reviewed"))
+	}
+	root, err := asset.NewRoot(dir, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	local, err := root.Resolve("hero")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(outside, path); err != nil {
+		t.Skip(err)
+	}
+	if r, err := local.Open(); err == nil {
+		r.Close()
+		t.Fatal("accepted outside symlink")
+	}
+}
