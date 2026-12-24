@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-const sample = `matomoUrl: https://analytics.example.test/metrics/
+const sample = `matomoUrl: https://analytics.example.test/metrics.v2/matomo.php/
 siteId: 9
 pageId: '4'
 instagramUserId: '5'
@@ -46,7 +46,7 @@ func TestGuardedCopies(t *testing.T) {
 				t.Fatal("overwrote existing directory")
 			}
 			matomo := string(files["matomo.agoraform.yaml"])
-			if !strings.Contains(matomo, "siteId: 9") || !strings.Contains(matomo, "matomoUrl: 'https://analytics.example.test/metrics/'") {
+			if !strings.Contains(matomo, "siteId: 9") || !strings.Contains(matomo, "matomoUrl: 'https://analytics.example.test/metrics.v2/matomo.php/'") {
 				t.Fatal("missing Matomo substitutions")
 			}
 			meta := string(files["meta.agoraform.yaml"])
@@ -79,7 +79,11 @@ func TestRejectSubstitutions(t *testing.T) {
 		sample + "status: ACTIVE", sample + "pageId: 7", sample + "---\nstatus: ACTIVE", sample + external, sample + "customerId: 7",
 		strings.Replace(sample, "https://", "http://", 1),
 		strings.Replace(sample, "analytics", "user@analytics", 1),
-		strings.Replace(sample, "metrics/", "metrics?x=1", 1),
+		strings.Replace(sample, "metrics.v2", "metrics?x=1", 1),
+		strings.Replace(sample, "metrics.v2", "metrics#fragment", 1),
+		strings.Replace(sample, "metrics.v2", "metrics'break", 1),
+		strings.Replace(sample, "metrics.v2", ".", 1),
+		strings.Replace(sample, "metrics.v2", "..", 1),
 		strings.Replace(sample, "siteId: 9", "siteId: -1", 1),
 		strings.Replace(sample, "'4'", "[4]", 1),
 	} {

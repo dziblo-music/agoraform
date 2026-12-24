@@ -106,7 +106,7 @@ func substitutions(data []byte, external bool) (map[string]string, error) {
 		"pageId":          ids,
 		"instagramUserId": ids,
 		"siteId":          regexp.MustCompile("^[1-9][0-9]{0,8}$"),
-		"matomoUrl":       regexp.MustCompile("^https://[A-Za-z0-9.-]+(:[0-9]{1,5})?(/[A-Za-z0-9_-]+)*/?$"),
+		"matomoUrl":       regexp.MustCompile("^https://[A-Za-z0-9.-]+(:[0-9]{1,5})?(/[A-Za-z0-9_.-]+)*/?$"),
 	}
 	if external {
 		rules["audienceId"] = ids
@@ -125,6 +125,12 @@ func substitutions(data []byte, external bool) (map[string]string, error) {
 	u, err := url.Parse(values["matomoUrl"])
 	if len(values) != len(rules) || err != nil || u.Hostname() == "" || strings.Contains(u.Hostname(), "..") {
 		return nil, invalid
+	}
+	// Allow dotted installation names without accepting relative path segments.
+	for _, segment := range strings.Split(u.Path, "/") {
+		if segment == "." || segment == ".." {
+			return nil, invalid
+		}
 	}
 	if u.Port() != "" {
 		port, err := strconv.ParseUint(u.Port(), 10, 16)
