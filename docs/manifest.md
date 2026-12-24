@@ -182,10 +182,13 @@ repository layout is portable across machines. Absolute paths are rejected
 because they encode a host-specific location.
 
 `validate` and `plan` fail when a referenced file is missing, unreadable, a
-directory, or escapes the asset root through `..` or a symlink. Content is
+directory, another non-regular file, or escapes the asset root through `..`
+or a symlink. Content is
 fingerprinted with SHA-256 by streaming the file. Plans show the relative
 path and `sha256:…` digest. File bytes never appear in attributes, plan
-output, logs, YAML, or state.
+output, logs, YAML, or state. Each open verifies a temporary copy against
+the planned size and digest before a provider can read it. Allow enough
+temporary disk space for the file. Closing the stream removes the copy.
 
 Providers receive a resolved local-asset descriptor (relative path, digest,
 size, media type, and an `Open` stream) rather than raw bytes in the

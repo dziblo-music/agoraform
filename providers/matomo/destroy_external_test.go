@@ -152,3 +152,45 @@ func bindExternal(t *testing.T, st *state.Store, addr resource.Address, id strin
 		t.Fatal(err)
 	}
 }
+
+func TestDestroyRetryPublicationWithImportedContainer(t *testing.T) {
+	t.Parallel()
+	s := newLifecycleServer(t)
+	s.seedManagedGraph()
+	s.fail("TagManager.publishContainerVersion", `{"result":"error","message":"publication failed"}`)
+	p := newLifecycleProvider(t, s, "")
+	if err := p.Configure(resource.Attributes{"publish": true, "environment": "live"}); err != nil {
+		t.Fatal(err)
+	}
+	desired := externalContainerGraph(t)
+	desired[0].ExternalID = ""
+	if err := p.ValidateResourceSet(context.Background(), desired); err != nil {
+		t.Fatalf("ValidateResourceSet: %v", err)
+	}
+	st := mustDestroyStore(t)
+	bindGraph(t, st, map[string]string{
+		"matomo.variable.user_id":      "2",
+		"matomo.trigger.trial_started": "5",
+		"matomo.tag.trial_started":     "7",
+	})
+	bindExternal(t, st, desired[0].Address, testManagedContainerID)
+
+	result, err := destroy.Run(context.Background(), desired, lookupMatomo(p), st, nil, nil)
+	if !destroy.IsPartial(err) || result.Destroyed != 3 || result.ExternalReleased != 0 {
+		t.Fatalf("failed publication: %+v, %v", result, err)
+	}
+	addr := desired[0].Address
+	if id, ok, err := st.Identity(addr); err != nil || !ok || id.ID != testManagedContainerID {
+		t.Fatal("lost imported container identity")
+	}
+	s.mu.Lock()
+	delete(s.fails, "TagManager.publishContainerVersion")
+	s.mu.Unlock()
+	result, err = destroy.Run(context.Background(), desired, lookupMatomo(p), st, nil, nil)
+	if err != nil || result.Finalized != 1 || result.ExternalReleased != 1 || result.AlreadyAbsent != 3 {
+		t.Fatalf("retry: %+v, %v", result, err)
+	}
+	if _, ok, err := st.Identity(addr); err != nil || ok || containsMethod(s.calledMethods(), "TagManager.deleteContainer") {
+		t.Fatal("expected only local container binding removed")
+	}
+}
