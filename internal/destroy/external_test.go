@@ -217,3 +217,54 @@ func TestDestroyIndependentFailureRetainsImportedExternal(t *testing.T) {
 	}
 	assertMissing(t, st, ext.Address, managed.Address)
 }
+
+func TestDestroyRetainsImportedBindingWhileManagedResourcesRemain(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name       string
+		capability provider.DestroyCapability
+		destroyed  int
+	}{
+		{"unsupported only", provider.DestroyUnsupported, 0},
+		{"provider-owned only", provider.DestroyProviderOwned, 0},
+		{"unsupported with mutation", provider.DestroyUnsupported, 1},
+		{"provider-owned with mutation", provider.DestroyProviderOwned, 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			inner := fake.New()
+			st := mustStore(t)
+			ext := externalWidget(t, "reference", "")
+			if err := st.RecordExternal(ext.Address, resource.Identity{ID: "widget-1"}); err != nil {
+				t.Fatal(err)
+			}
+			blocked := widget(t, "blocked", resource.Attributes{fake.AttrTitle: "Blocked", fake.AttrParent: resource.Ref{Address: ext.Address}})
+			seed(t, inner, blocked)
+			bind(t, st, blocked, "id-blocked")
+			desired := []resource.Resource{ext, blocked}
+			if tc.destroyed > 0 {
+				other := widget(t, "other", resource.Attributes{fake.AttrTitle: "Other"})
+				seed(t, inner, other)
+				bind(t, st, other, "id-other")
+				desired = append(desired, other)
+			}
+			p := &capabilityProvider{Provider: inner, unsupported: map[string]provider.DestroyCapability{blocked.Address.String(): tc.capability}}
+			result, err := destroy.Run(context.Background(), desired, lookupProvider(p), st, nil, nil)
+			var remaining *destroy.RemainingError
+			if !errors.As(err, &remaining) || result.Remaining != 1 || result.Destroyed != tc.destroyed || result.ExternalReleased != 0 {
+				t.Fatalf("first run: %+v, %v", result, err)
+			}
+			if id, ok, err := st.Identity(ext.Address); err != nil || !ok || id.ID != "widget-1" {
+				t.Fatal("lost imported external identity")
+			}
+			if ownership, ok, err := st.Ownership(ext.Address); err != nil || !ok || ownership != resource.OwnershipExternal {
+				t.Fatal("lost external ownership")
+			}
+			delete(p.unsupported, blocked.Address.String())
+			result, err = destroy.Run(context.Background(), desired, lookupProvider(p), st, nil, nil)
+			if err != nil || result.Destroyed != 1 || result.Remaining != 0 || result.ExternalReleased != 1 {
+				t.Fatalf("retry: %+v, %v", result, err)
+			}
+			assertMissing(t, st, ext.Address, blocked.Address)
+		})
+	}
+}

@@ -121,14 +121,14 @@ func Run(ctx context.Context, desired []resource.Resource, lookup Lookup, st Sto
 	}
 
 	incomplete := run.incompleteError(finalized.skipped)
-	if incomplete == nil {
+	result.Remaining = planned.RemainingCount()
+	if incomplete == nil && result.Remaining == 0 {
 		err = run.releaseExternals(ctx, st, out)
 		result.ExternalReleased = run.result.ExternalReleased
 		if err != nil {
 			return result, err
 		}
 	}
-	result.Remaining = planned.RemainingCount()
 	if result.Destroyed+result.AlreadyAbsent+result.Removed+result.Failed+result.Skipped > 0 || len(planned.Finalizations) > 0 || result.Remaining > 0 {
 		fmt.Fprintln(out)
 	}
@@ -161,7 +161,7 @@ func Execute(ctx context.Context, p *Plan, desired []resource.Resource, lookup L
 	if incomplete := run.incompleteError(nil); incomplete != nil {
 		return run.result, incomplete
 	}
-	if p != nil && len(p.Finalizations) == 0 {
+	if p != nil && len(p.Finalizations) == 0 && p.RemainingCount() == 0 {
 		err = run.releaseExternals(ctx, st, out)
 	}
 	return run.result, err

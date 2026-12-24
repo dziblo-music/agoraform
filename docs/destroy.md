@@ -71,7 +71,8 @@ Local state supplies provider-native identities.
 - Invalid graphs produce zero remote mutations.
 - A resource whose state ownership is `external` is reference-only. Destroy
   releases declared external bindings only after all managed operations and
-  required publications succeed. A failed run keeps imported IDs for retry.
+  required publications succeed and no managed resources remain in the plan.
+  Unsupported or provider-owned resources keep imported IDs available for retry.
   Releasing a binding never deletes the remote object.
   Dropping `lifecycle.ownership: external` from the
   manifest does not make that object deletable. See
