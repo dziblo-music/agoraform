@@ -18,35 +18,26 @@ bound in state, in reverse dependency order, after an explicit confirmation
 (or `--auto-approve`). Removing a resource from the manifest does not
 destroy or prune it.
 
-## v0.5.0
+## v0.7.0 preview
 
-Agoraform 0.5.0 is a provider-completeness and lifecycle release. It does
-not add a new provider. It closes remaining Matomo bootstrap and teardown
-gaps, completes Google Ads destroy/remove semantics, and proves
-cross-provider conversion tracking across Matomo and Google Ads.
+This release focuses on production hardening across three providers. See
+[upgrade notes and release limitations](docs/v0.7.md) before changing a
+v0.6 project.
 
-| Area | v0.5.0 |
-| --- | --- |
-| Commands | `validate`, `plan`, `apply`, `import`, `destroy` |
-| Providers | Matomo, Google Ads (`googleads`); no new providers |
-| Matomo resources | `matomo.goal`, `matomo.container`, Data Layer and Matomo Configuration `matomo.variable`, `matomo.trigger`, Matomo Analytics and Google Ads conversion `matomo.tag` |
-| Google Ads conversion | `googleads.conversion_action`, `googleads.customer_conversion_goal` |
-| Google Ads Search | `googleads.campaign_budget`, `googleads.campaign`, `googleads.campaign_conversion_goal`, `googleads.ad_group`, `googleads.keyword`, `googleads.responsive_search_ad`, `googleads.campaign_location`, `googleads.campaign_language` |
-| References | Logical `$ref` dependencies and optional named `{ $ref, output }` selectors |
-| Import | Supported Matomo and Google Ads resources; unique bound-output reconstruction; no mutation |
-| Destroy | Explicit teardown; reverse dependency order; no automatic prune of resources removed from the manifest |
-| Matomo publication | Declarative through provider configuration, visible in `plan`, executed during `apply` and `destroy` |
-| State | local `agoraform.state.json` |
-| Mutations | create, update, and explicit destroy/remove; new Search serving objects default to `PAUSED` |
+- **Matomo** tracks initial and route-change SPA pageviews and can read
+  an authenticated User ID from the Data Layer.
+- **Google Ads** supports Search campaign negatives, sitelinks, callouts
+  and eligible image, business logo and business name assets.
+- **Meta Ads** supports managed local media and references to existing
+  interests and Custom Audiences, including audience exclusions.
 
-v0.4.0 added complete Google Ads Search campaign management. v0.3.0 added
-website conversion actions and customer conversion-goal biddability.
-v0.2.0 introduced the dependency-aware Matomo Tag Manager workflow.
-v0.1.0 was the first public release and managed `matomo.goal` only.
+Agoraform creates and configures marketing infrastructure. You supply
+finished creative, copy and application events. Your team monitors results,
+reviews search terms and decides whether to change bids, budgets or ads.
+Agoraform never optimizes campaigns from performance data.
 
-Current source after v0.5.0 also contains the v0.6.0 `meta` provider
-foundation, website conversion-measurement resources, `meta.campaign`, and
-`meta.ad_set`, `meta.ad_creative`, and `meta.ad`.
+### Meta website campaigns
+
 The provider pins
 Graph and Marketing API v26.0. `meta.pixel` is an import/adopt binding for an
 existing website Pixel/Dataset. `meta.custom_conversion` manages website
@@ -70,7 +61,7 @@ built with Go 1.26.7 and `CGO_ENABLED=0`.
 
 ### GitHub Releases
 
-1. Download the `v0.5.0` archive for your OS and architecture from GitHub
+1. Once published, download the `v0.7.0` archive for your OS and architecture from GitHub
    Releases.
 2. Download `checksums.txt` from the same release and verify the archive.
 3. Extract `agoraform` (`agoraform.exe` on Windows) and place it on `PATH`.
@@ -80,30 +71,29 @@ built with Go 1.26.7 and `CGO_ENABLED=0`.
 agoraform --version
 ```
 
-A v0.5.0 binary prints `0.5.0`. Git tags use the Go convention with a `v`
+A v0.7.0 binary prints `0.7.0`. Git tags use the Go convention with a `v`
 prefix. Untagged local builds print `0.0.0-dev`.
 
 Release archives:
 
 | File | Platform |
 | --- | --- |
-| `agoraform_0.5.0_linux_amd64.tar.gz` | Linux amd64 |
-| `agoraform_0.5.0_linux_arm64.tar.gz` | Linux arm64 |
-| `agoraform_0.5.0_darwin_amd64.tar.gz` | macOS amd64 |
-| `agoraform_0.5.0_darwin_arm64.tar.gz` | macOS arm64 |
-| `agoraform_0.5.0_windows_amd64.zip` | Windows amd64 |
+| `agoraform_0.7.0_linux_amd64.tar.gz` | Linux amd64 |
+| `agoraform_0.7.0_linux_arm64.tar.gz` | Linux arm64 |
+| `agoraform_0.7.0_darwin_amd64.tar.gz` | macOS amd64 |
+| `agoraform_0.7.0_darwin_arm64.tar.gz` | macOS arm64 |
+| `agoraform_0.7.0_windows_amd64.zip` | Windows amd64 |
 
-The archives also contain the README, changelog, license files, the v0.1 goal
-example, the complete v0.2 Matomo conversion example, the complete v0.3
-Google Ads conversion example, the complete v0.4 Google Ads Search campaign
-example, and the complete v0.5 Matomo + Google Ads lifecycle example.
+Archives include the license and notice, README, changelog, upgrade
+notes and examples for all three providers, including the multi-file
+configuration and the Meta website campaign with its sample image.
 
-### go install
+### go install (after publication)
 
 Requires Go 1.26.7 or newer:
 
 ```bash
-go install github.com/dziblo-music/agoraform/cmd/agoraform@v0.5.0
+go install github.com/dziblo-music/agoraform/cmd/agoraform@v0.7.0
 ```
 
 ### Build current source
@@ -626,13 +616,10 @@ agoraform destroy [-f path]
 
 ## Current development limitations
 
-- The latest tagged release, v0.5.0, supports Matomo plus Google Ads website
-  conversion measurement and the complete Search campaign graph. Meta Ads is
-  present only in the current v0.6.0 development source.
 - Google Ads campaign support is Search only. Performance Max, Display,
   Video, Shopping, App, Dynamic Search Ads, and other campaign families
   are not implemented.
-- Agoraform does not generate creative, upload image or video assets,
+- Agoraform uploads finished files. It does not generate creative,
   enable spend automatically, or apply Google Ads optimization
   recommendations.
 - Offline/call/app conversion workflows and conversion-event uploads are
@@ -682,7 +669,7 @@ agoraform destroy [-f path]
 - [v0.4 Google Ads Search campaign example](examples/googleads-search/README.md)
 - [v0.5 Matomo + Google Ads lifecycle example](examples/matomo-googleads/README.md)
 - [v0.6 Meta conversion example](examples/meta-conversion/README.md)
-- [v0.6 Meta website conversion campaign example](examples/meta-website-campaign/README.md)
+- [v0.7 Meta website conversion campaign example](examples/meta-website-campaign/README.md)
 - [Release process](docs/release.md)
 - [Changelog](CHANGELOG.md)
 

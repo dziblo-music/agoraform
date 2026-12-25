@@ -38,6 +38,7 @@ archives:
       - NOTICE
       - README.md
       - CHANGELOG.md
+      - docs/v0.7.md
       - examples/agoraform.yaml
       - examples/README.md
       - examples/matomo-conversion/README.md
@@ -49,6 +50,17 @@ archives:
       - examples/matomo-googleads/README.md
       - examples/matomo-googleads/agoraform.yaml
       - examples/matomo-googleads/external/agoraform.yaml
+      - examples/meta-campaign/agoraform.yaml
+      - examples/meta-campaign/README.md
+      - examples/meta-conversion/agoraform.yaml
+      - examples/meta-conversion/README.md
+      - examples/meta-website-campaign/agoraform.yaml
+      - examples/meta-website-campaign/assets/hero.jpg
+      - examples/meta-website-campaign/README.md
+      - examples/multi-file/providers.agoraform.yaml
+      - examples/multi-file/README.md
+      - examples/multi-file/tags.agoraform.yaml
+      - examples/multi-file/variables.agoraform.yaml
 
 checksum:
   name_template: checksums.txt
@@ -77,9 +89,11 @@ release:
     SemVer 2.0 release. `agoraform --version` prints `{{ .Version }}`.
     The git tag is `v{{ .Version }}`.
 
-    **Supported in 0.5.x:** `validate`, `plan`, `apply`, `import`, and `destroy` for Matomo (goals, Tag Manager containers, configuration and data-layer variables, triggers, Matomo Analytics and Google Ads conversion tags) and Google Ads (website conversion measurement plus the complete Search campaign graph). Cross-provider `{ $ref, output }` references are supported. State remains local. `destroy` is explicit; removing a resource from the manifest does not prune it.
+    Production hardening across Matomo, Google Ads Search and Meta Ads includes SPA pageviews and User ID, campaign negatives and assets, and external audience references. Upload finished Meta images and videos or eligible Search images and logos. Existing Meta media IDs remain supported.
 
-    This GitHub release is created as a **draft**. Publish it only after a clean install of a release artifact and the documented v0.5 Matomo, Google Ads, cross-provider, and destroy/state-recovery verification have succeeded against non-production accounts.
+    Agoraform configures infrastructure. Creative production, application events, audience membership, monitoring and automated optimization remain outside its scope. State stays local and teardown is explicit.
+
+    Keep this draft unpublished until clean-install checks and the three-provider acquisition lifecycle pass in isolated non-production accounts with delivery paused. See [upgrade notes and limitations](https://github.com/dziblo-music/agoraform/blob/v{{ .Version }}/docs/v0.7.md).
 
     Full notes: [CHANGELOG.md](https://github.com/dziblo-music/agoraform/blob/v{{ .Version }}/CHANGELOG.md)
   footer: |
