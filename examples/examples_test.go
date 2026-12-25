@@ -20,6 +20,8 @@ import (
 func TestManifestsRemainValid(t *testing.T) {
 	t.Parallel()
 
+	forPaidExamples(t, validatePaidExample)
+
 	paths := exampleManifestPaths(t)
 	required := map[string]bool{
 		"agoraform.yaml":                           false,

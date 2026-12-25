@@ -1,0 +1,9 @@
+apiVersion: agoraform.io/v1alpha1
+providers:
+  matomo:
+    publish: true
+    environment: live
+  googleads: {}
+  meta: {}
+assets:
+  root: ./assets
