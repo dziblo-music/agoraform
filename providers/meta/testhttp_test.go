@@ -117,7 +117,7 @@ func (s *graphServer) seedCreative(id string, fields graphObject) {
 			"instagram_user_id": "456456456456456",
 			"link_data": graphObject{
 				"link": "https://example.com/trial", "message": "Start your trial today.",
-				"name": "Try Sync Warehouse", "description": "Organize your sync catalog.",
+				"name": "Try Example App", "description": "Organize your projects.",
 				"image_hash":     "0123456789abcdef0123456789abcdef",
 				"call_to_action": graphObject{"type": "LEARN_MORE", "value": graphObject{"link": "https://example.com/trial"}},
 			},

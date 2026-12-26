@@ -342,8 +342,8 @@ func TestImportVideoAdCreativeProducesCanonicalYAML(t *testing.T) {
 		"object_story_spec": graphObject{
 			"page_id": testPageID, "instagram_user_id": testInstagramID,
 			"video_data": graphObject{
-				"video_id": testVideoID, "message": "Start your trial today.", "title": "Try Sync Warehouse",
-				"link_description": "Organize your sync catalog.",
+				"video_id": testVideoID, "message": "Start your trial today.", "title": "Try Example App",
+				"link_description": "Organize your projects.",
 				"call_to_action":   graphObject{"type": "LEARN_MORE", "value": graphObject{"link": "https://example.com/trial"}},
 			},
 		},
@@ -421,8 +421,8 @@ func standardImageCreativeAttrs() resource.Attributes {
 	return resource.Attributes{
 		meta.AttrName: "Instagram Creative", meta.AttrPageID: testPageID,
 		meta.AttrInstagramUserID: testInstagramID, meta.AttrDestinationURL: "https://example.com/trial",
-		meta.AttrPrimaryText: "Start your trial today.", meta.AttrHeadline: "Try Sync Warehouse",
-		meta.AttrDescription: "Organize your sync catalog.", meta.AttrCallToAction: "learn_more",
+		meta.AttrPrimaryText: "Start your trial today.", meta.AttrHeadline: "Try Example App",
+		meta.AttrDescription: "Organize your projects.", meta.AttrCallToAction: "learn_more",
 		meta.AttrImageHash: testImageHash,
 		meta.AttrURLTags:   "utm_source=meta&utm_campaign={{campaign.name}}&utm_content={{ad.name}}",
 	}
