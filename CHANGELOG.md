@@ -5,10 +5,23 @@ All notable changes to Agoraform are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and Agoraform versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html).
 
-Git tags are `v` plus the SemVer identifier (`v0.5.0`). `agoraform --version`
-prints the SemVer identifier without the prefix (`0.5.0`).
+Git tags are `v` plus the SemVer identifier (`v0.7.0`). `agoraform --version`
+prints the SemVer identifier without the prefix (`0.7.0`).
 
 ## [Unreleased]
+
+### v0.7.0 preview and upgrade
+
+This production-hardening milestone connects Matomo SPA and User ID tracking,
+Google Search campaign negatives and assets, and Meta website campaigns with
+external audience references. Finished files can supply Meta images and videos
+and eligible Google Search images and logos. Existing Meta creative
+`imageHash` and `videoId` values still work without local media.
+
+See [upgrade notes](docs/v0.7.md) for the managed image syntax change and
+the three-provider acceptance scenario. Agoraform configures infrastructure.
+Creative production, application instrumentation, audience membership,
+performance monitoring and automated optimization remain outside its scope.
 
 ### Fixed
 
@@ -115,6 +128,10 @@ prints the SemVer identifier without the prefix (`0.5.0`).
   plans, logs, YAML, or state. Creative generation remains outside
   Agoraform.
 
+## [0.6.0] - 2026-09-11
+
+### Added
+
 - A complete secret-free Meta Ads website conversion campaign example under
   `examples/meta-website-campaign/`, automatically validated by the test
   suite. The example covers the full supported v0.6.0 graph — Pixel/Dataset
@@ -175,8 +192,7 @@ prints the SemVer identifier without the prefix (`0.5.0`).
   and TWD send whole units rather than a hundredfold budget. An unlisted
   account currency, or an amount the currency cannot pay, fails before any
   mutation. Plan output, state, and import all show the account-currency
-  amount. Both Meta budget resource types are v0.6.0 additions that have not
-  shipped in a release, so no released manifest syntax changes.
+  amount.
 
 ## [0.5.0] - 2026-09-01
 
@@ -520,7 +536,8 @@ First public release.
 
 See the [README](README.md#install) and [docs/release.md](docs/release.md).
 
-[Unreleased]: https://github.com/dziblo-music/agoraform/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/dziblo-music/agoraform/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/dziblo-music/agoraform/releases/tag/v0.6.0
 [0.5.0]: https://github.com/dziblo-music/agoraform/releases/tag/v0.5.0
 [0.4.0]: https://github.com/dziblo-music/agoraform/releases/tag/v0.4.0
 [0.3.0]: https://github.com/dziblo-music/agoraform/releases/tag/v0.3.0

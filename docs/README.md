@@ -5,6 +5,7 @@ guides lives here.
 
 ## Contents
 
+- [v0.7 production hardening and upgrade from v0.6](v0.7.md)
 - [Manifest format (0.1.0)](manifest.md)
 - [Plan engine (0.1.0)](plan.md)
 - [Apply execution (0.1.0)](apply.md)
@@ -21,7 +22,7 @@ guides lives here.
 - [Google Ads provider](../providers/googleads/README.md)
 - [Meta Ads provider](../providers/meta/README.md)
 - [v0.2 Matomo conversion example](../examples/matomo-conversion/README.md)
-- [v0.6 Meta website conversion campaign example](../examples/meta-website-campaign/README.md)
+- [v0.7 Meta website conversion campaign example](../examples/meta-website-campaign/README.md)
 - [v0.6 Meta conversion example](../examples/meta-conversion/README.md)
 - [v0.6 Meta campaign example](../examples/meta-campaign/README.md)
 - [v0.3 Google Ads conversion example](../examples/googleads-conversion/README.md)
@@ -56,12 +57,12 @@ The [v0.5 Matomo + Google Ads lifecycle example](../examples/matomo-googleads/RE
 demonstrates managed-container greenfield bootstrap, cross-provider
 conversion-tag references, import, and destroy.
 
-Current v0.6.0 source adds the Meta provider, website Pixel/Dataset and Custom
+v0.6.0 introduced the Meta provider, website Pixel/Dataset and Custom
 Conversion configuration, and paused-by-default ODAX `meta.campaign`
 management, typed ad sets and creatives, and paused-by-default `meta.ad`
 serving relationships. See the
 [Meta provider reference](../providers/meta/README.md). The
-[v0.6 Meta website conversion campaign example](../examples/meta-website-campaign/README.md)
+[v0.7 Meta website conversion campaign example](../examples/meta-website-campaign/README.md)
 runs that complete graph through validate, plan, apply, import, and destroy
 while every serving resource stays paused.
 

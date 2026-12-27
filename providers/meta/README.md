@@ -1,6 +1,6 @@
 # Meta Ads provider
 
-The `meta` provider is the Meta Marketing API provider for Agoraform v0.6.0.
+The `meta` provider is the Meta Marketing API provider for Agoraform v0.7.0.
 It is registered with the same provider-neutral lifecycle used by the existing
 providers. Website conversion measurement and campaign management are
 implemented here together with local image/video upload, ad-set and
@@ -13,7 +13,7 @@ destroy while every serving resource stays paused.
 ## Lifecycle contract
 
 The provider keeps one exhaustive lifecycle declaration for every registered
-v0.6.0 resource. Adding a resource type without its identity, create, update,
+Meta resource. Adding a resource type without its identity, create, update,
 import, destroy, terminal-state, and relationship semantics fails the provider
 contract tests.
 
@@ -570,7 +570,7 @@ create, update, or delete any Meta object.
 
 ## API version policy
 
-Agoraform v0.6.0 pins all Meta Graph and Marketing API requests to **v26.0**.
+Agoraform v0.7.0 pins all Meta Graph and Marketing API requests to **v26.0**.
 It never calls an unversioned endpoint or an implicit `latest` API.
 
 The version is centralized in `providers/meta/client/version.go`. Upgrading it
