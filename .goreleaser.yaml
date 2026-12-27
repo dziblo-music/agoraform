@@ -61,6 +61,17 @@ archives:
       - examples/multi-file/README.md
       - examples/multi-file/tags.agoraform.yaml
       - examples/multi-file/variables.agoraform.yaml
+      - examples/paid-acquisition/README.md
+      - examples/paid-acquisition/assets/demo.mp4
+      - examples/paid-acquisition/assets/plan.png
+      - examples/paid-acquisition/assets/team.png
+      - examples/paid-acquisition/googleads.agoraform.yaml
+      - examples/paid-acquisition/matomo.agoraform.yaml
+      - examples/paid-acquisition/meta.agoraform.yaml
+      - examples/paid-acquisition/providers.agoraform.yaml
+      - examples/paid-acquisition/variants/README.md
+      - examples/paid-acquisition/variants/googleads-images.agoraform.yaml
+      - examples/paid-acquisition/variants/meta-external.agoraform.yaml
 
 checksum:
   name_template: checksums.txt
