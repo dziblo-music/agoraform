@@ -66,41 +66,102 @@ func Bind(origin, baseDir, configuredRoot string, resources []resource.Resource)
 
 // Resolve fingerprints a file declared relative to the asset root.
 func (r Root) Resolve(file string) (resource.LocalAsset, error) {
-	display, abs, err := r.safeFile(file)
+	rootInfo, err := os.Stat(r.dir)
+	if err != nil {
+		return resource.LocalAsset{}, fmt.Errorf("cannot access asset root")
+	}
+	display, f, info, err := r.openRegular(file, rootInfo)
 	if err != nil {
 		return resource.LocalAsset{}, err
 	}
-
-	f, err := os.Open(abs)
-	if err != nil {
-		return resource.LocalAsset{}, accessError(display, err)
-	}
 	defer f.Close()
-
-	info, err := f.Stat()
-	if err != nil {
-		return resource.LocalAsset{}, accessError(display, err)
-	}
-	if info.IsDir() {
-		return resource.LocalAsset{}, fmt.Errorf("%q is a directory, not a file", display)
-	}
-
 	digest, mediaType, err := fingerprint(f, display)
 	if err != nil {
 		return resource.LocalAsset{}, err
 	}
 
-	openPath := abs
 	return resource.NewLocalAsset(display, digest, info.Size(), mediaType, func() (io.ReadCloser, error) {
-		opened, err := os.Open(openPath)
+		_, src, current, err := r.openRegular(display, rootInfo)
 		if err != nil {
-			return nil, accessError(display, err)
+			return nil, err
 		}
-		return opened, nil
+		defer src.Close()
+		if current.Size() != info.Size() {
+			return nil, fmt.Errorf("asset %q changed since planning", display)
+		}
+		return verifiedCopy(src, display, digest, info.Size())
 	}), nil
 }
 
-func (r Root) safeFile(file string) (display, abs string, err error) {
+// Verify the same bytes the provider will consume, even if the original
+// changes during upload. Keep memory bounded for large videos.
+func verifiedCopy(src io.Reader, display, digest string, size int64) (io.ReadCloser, error) {
+	f, err := os.CreateTemp("", "agoraform-asset-*")
+	if err != nil {
+		return nil, fmt.Errorf("cannot stage asset %q", display)
+	}
+	copyFile := &snapshot{File: f}
+	h := sha256.New()
+	n, err := io.Copy(io.MultiWriter(f, h), io.LimitReader(src, size+1))
+	if err != nil || n != size || hex.EncodeToString(h.Sum(nil)) != digest {
+		copyFile.Close()
+		return nil, fmt.Errorf("cannot verify asset %q against planned digest", display)
+	}
+	if _, err := f.Seek(0, io.SeekStart); err != nil {
+		copyFile.Close()
+		return nil, fmt.Errorf("cannot rewind asset %q", display)
+	}
+	return copyFile, nil
+}
+
+type snapshot struct{ *os.File }
+
+func (s *snapshot) Close() error {
+	err := s.File.Close()
+	removeErr := os.Remove(s.Name())
+	if err != nil || removeErr != nil {
+		return fmt.Errorf("cannot clean up temporary asset")
+	}
+	return nil
+}
+
+func (r Root) openRegular(file string, expected os.FileInfo) (string, *os.File, os.FileInfo, error) {
+	display, rel, err := r.safeFile(file)
+	if err != nil {
+		return "", nil, nil, err
+	}
+	root, err := os.OpenRoot(r.dir)
+	if err != nil {
+		return "", nil, nil, fmt.Errorf("cannot open asset root")
+	}
+	defer root.Close()
+	actual, err := root.Stat(".")
+	if err != nil || !os.SameFile(expected, actual) {
+		return "", nil, nil, fmt.Errorf("asset root changed")
+	}
+	info, err := root.Stat(rel)
+	if err != nil {
+		return "", nil, nil, accessError(display, err)
+	}
+	if info.IsDir() {
+		return "", nil, nil, fmt.Errorf("%q is a directory, not a file", display)
+	}
+	if !info.Mode().IsRegular() {
+		return "", nil, nil, fmt.Errorf("%q is not a regular file", display)
+	}
+	f, err := root.OpenFile(rel, os.O_RDONLY|nonblock, 0)
+	if err != nil {
+		return "", nil, nil, accessError(display, err)
+	}
+	opened, err := f.Stat()
+	if err != nil || !opened.Mode().IsRegular() || !os.SameFile(info, opened) {
+		f.Close()
+		return "", nil, nil, fmt.Errorf("asset %q changed while opening", display)
+	}
+	return display, f, opened, nil
+}
+
+func (r Root) safeFile(file string) (display, relative string, err error) {
 	raw := strings.TrimSpace(file)
 	if raw == "" {
 		return "", "", fmt.Errorf("file path is empty")
@@ -117,20 +178,7 @@ func (r Root) safeFile(file string) (display, abs string, err error) {
 		return "", "", fmt.Errorf("file %q escapes the asset root", display)
 	}
 
-	joined := filepath.Join(r.dir, filepath.FromSlash(display))
-	abs, err = filepath.Abs(joined)
-	if err != nil {
-		return "", "", fmt.Errorf("cannot resolve file %q", display)
-	}
-
-	info, err := os.Lstat(abs)
-	if err != nil {
-		return "", "", accessError(display, err)
-	}
-	if info.IsDir() {
-		return "", "", fmt.Errorf("%q is a directory, not a file", display)
-	}
-
+	abs := filepath.Join(r.dir, filepath.FromSlash(display))
 	resolvedRoot, err := evalExisting(r.dir)
 	if err != nil {
 		return "", "", fmt.Errorf("cannot resolve asset root")
@@ -139,17 +187,11 @@ func (r Root) safeFile(file string) (display, abs string, err error) {
 	if err != nil {
 		return "", "", accessError(display, err)
 	}
-	resolvedInfo, err := os.Stat(resolvedFile)
-	if err != nil {
-		return "", "", accessError(display, err)
-	}
-	if resolvedInfo.IsDir() {
-		return "", "", fmt.Errorf("%q is a directory, not a file", display)
-	}
-	if err := containPath(resolvedRoot, resolvedFile); err != nil {
+	rel, err := filepath.Rel(resolvedRoot, resolvedFile)
+	if err != nil || escapesParent(rel) {
 		return "", "", fmt.Errorf("file %q escapes the asset root", display)
 	}
-	return display, resolvedFile, nil
+	return display, rel, nil
 }
 
 func fingerprint(r io.Reader, display string) (digest, mediaType string, err error) {

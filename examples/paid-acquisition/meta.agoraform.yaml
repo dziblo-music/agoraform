@@ -1,0 +1,162 @@
+apiVersion: agoraform.io/v1alpha1
+resources:
+- address: meta.pixel.website
+  attributes:
+    name: Website
+
+- address: meta.custom_conversion.trial_started
+  attributes:
+    name: Trial Started
+    eventType: START_TRIAL
+    pixel:
+      $ref: meta.pixel.website
+    rule:
+      and:
+      - event:
+          eq: StartTrial
+    defaultValue: 0
+
+- address: meta.campaign.website_acquisition
+  attributes:
+    name: Website Acquisition
+    objective: OUTCOME_SALES
+    status: PAUSED
+    specialAdCategories: []
+    buyingType: AUCTION
+    adSetBudgetSharingEnabled: false
+
+- address: meta.ad_set.instagram_trial
+  attributes:
+    name: Instagram Trial Acquisition
+    status: PAUSED
+    campaign:
+      $ref: meta.campaign.website_acquisition
+    billingEvent: IMPRESSIONS
+    optimizationGoal: OFFSITE_CONVERSIONS
+    bidStrategy: LOWEST_COST_WITHOUT_CAP
+    destinationType: WEBSITE
+    pixel:
+      $ref: meta.pixel.website
+    customConversion:
+      $ref: meta.custom_conversion.trial_started
+    targeting:
+      countries:
+      - US
+      publisherPlatforms:
+      - INSTAGRAM
+      instagramPositions:
+      - FEED
+      - STORIES
+      - REELS
+    lifetimeBudget: 300
+    startTime: '2030-04-01T00:00:00Z'
+    endTime: '2030-05-01T00:00:00Z'
+
+- address: meta.image.plan
+  attributes:
+    source:
+      file: plan.png
+
+- address: meta.image.team
+  attributes:
+    source:
+      file: team.png
+
+- address: meta.video.demo
+  attributes:
+    source:
+      file: demo.mp4
+
+- address: meta.ad_creative.plan
+  attributes:
+    name: Plan your week
+    pageId: '1'
+    instagramUserId: '2'
+    destinationUrl: https://example.com/trial
+    primaryText: Turn a backlog into a weekly plan.
+    headline: Plan your week
+    description: No credit card required.
+    callToAction: LEARN_MORE
+    image:
+      $ref: meta.image.plan
+    urlTags: utm_source=meta&utm_medium=paid_social&utm_campaign={{campaign.name}}&utm_content={{ad.name}}
+
+- address: meta.ad.plan
+  attributes:
+    name: Plan your week
+    adSet:
+      $ref: meta.ad_set.instagram_trial
+    creative:
+      $ref: meta.ad_creative.plan
+    status: PAUSED
+
+- address: meta.ad_creative.team
+  attributes:
+    name: Work together
+    pageId: '1'
+    instagramUserId: '2'
+    destinationUrl: https://example.com/trial
+    primaryText: Share a workspace with your team.
+    headline: Work together
+    description: No credit card required.
+    callToAction: LEARN_MORE
+    image:
+      $ref: meta.image.team
+    urlTags: utm_source=meta&utm_medium=paid_social&utm_campaign={{campaign.name}}&utm_content={{ad.name}}
+
+- address: meta.ad.team
+  attributes:
+    name: Work together
+    adSet:
+      $ref: meta.ad_set.instagram_trial
+    creative:
+      $ref: meta.ad_creative.team
+    status: PAUSED
+
+- address: meta.ad_creative.demo
+  attributes:
+    name: See the workflow
+    pageId: '1'
+    instagramUserId: '2'
+    destinationUrl: https://example.com/trial
+    primaryText: Watch a project take shape.
+    headline: See the workflow
+    description: No credit card required.
+    callToAction: LEARN_MORE
+    urlTags: utm_source=meta&utm_medium=paid_social&utm_campaign={{campaign.name}}&utm_content={{ad.name}}
+    video:
+      $ref: meta.video.demo
+    thumbnail:
+      $ref: meta.image.team
+
+- address: meta.ad.demo
+  attributes:
+    name: See the workflow
+    adSet:
+      $ref: meta.ad_set.instagram_trial
+    creative:
+      $ref: meta.ad_creative.demo
+    status: PAUSED
+
+- address: meta.ad_creative.trial
+  attributes:
+    name: Try it free
+    pageId: '1'
+    instagramUserId: '2'
+    destinationUrl: https://example.com/trial
+    primaryText: Explore every feature for 30 days.
+    headline: Try it free
+    description: No credit card required.
+    callToAction: LEARN_MORE
+    image:
+      $ref: meta.image.plan
+    urlTags: utm_source=meta&utm_medium=paid_social&utm_campaign={{campaign.name}}&utm_content={{ad.name}}
+
+- address: meta.ad.trial
+  attributes:
+    name: Try it free
+    adSet:
+      $ref: meta.ad_set.instagram_trial
+    creative:
+      $ref: meta.ad_creative.trial
+    status: PAUSED

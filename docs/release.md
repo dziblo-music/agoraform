@@ -336,3 +336,84 @@ workflows, application instrumentation, drift detection, automatic
 manifest-prune destruction, cross-provider transactional rollback, scheduled
 publication, approval workflows, and remote state are not part of this
 release.
+
+## v0.7.0 example verification
+
+The [paid acquisition example](../examples/paid-acquisition/README.md)
+has an offline gate and a separate provider gate. A clean offline result
+does not establish account eligibility, isolation or convergence.
+
+### Offline copy and comparison
+
+Use a clean checkout at the reviewed commit. Set `VALUES` and `COPY` to
+absolute, private paths outside the checkout on the same volume. Use an
+existing private parent directory and a new destination for each case.
+Set `VARIANT` to `base`, `googleads-images` or `meta-external`.
+
+The values file is one YAML mapping. Synthetic example for the base and
+Google image cases follows.
+
+```yaml
+matomoUrl: https://analytics.example.test/metrics/
+siteId: 9
+pageId: '4'
+instagramUserId: '5'
+```
+
+Only the external Meta case also requires `audienceId` (decimal string)
+and `imageHash` (32 hexadecimal characters). No credentials belong in this
+file. The Matomo URL must be HTTPS without user info, query or fragment.
+It sets the managed configuration variable alongside its numeric site ID.
+Google customer and Meta ad account selection are runtime-only. The
+provider blocks reject those settings. Keep runtime settings out of the
+copy and inject them only for separately authorized provider operations.
+
+From the repository root, run these offline checks for each case.
+
+```sh
+go run ./internal/tools/verifyexample -values "$VALUES" -dir "$COPY" -variant "$VARIANT"
+go run ./internal/tools/verifyexample -values "$VALUES" -dir "$COPY" -variant "$VARIANT" -check
+go test ./examples -count=1 -run '^TestPaidAcquisitionGraph$' -args -paid-dir "$COPY" -paid-variant "$VARIANT"
+```
+
+Stop on any failure. The tool reads the committed files at HEAD, swaps
+one provider file for a variant, substitutes only the named fields and
+prints a redacted field diff. Match the reported commit to the reviewed
+one. The comparison rejects any other manifest or media change and
+unexpected files. It ignores the regular local state file created by
+apply. Start without state and never share state between cases. The graph
+test uses a mock registry with blocked HTTP transports. Standalone
+`agoraform validate` connects to providers.
+
+### Provider gate (pending separate authorization)
+
+Require founder approval and API evidence for every isolated target before
+writes. Verify Google `customer.test_account`, no Meta funding source,
+the linked test Page and Instagram identity, ownership of any external
+audience and media, and the isolated Matomo endpoint and site matching the
+managed configuration. Stop on uncertainty. Never add funding or enable
+delivery to complete a check.
+
+Recheck the exact copy and identities before each apply. Review plan
+statuses and abort on any serving change other than PAUSED. Apply builds
+a fresh plan. Read every serving object back after each apply. Compare the
+external audience before and after apply and destroy. Keep raw evidence,
+identifiers, paths, state and settings private. Record sanitized results
+only after review.
+
+| Required observation | Result |
+| --- | --- |
+| Matomo publishes and converges | Pending |
+| Google Search remains paused and converges | Pending |
+| Google image, logo and business name attach where eligible | Pending |
+| Meta uploads, creatives and paused ads succeed | Pending |
+| External image and audience exclusion round-trip without audience changes | Pending |
+| Attribution and cross-provider conversion outputs resolve | Pending |
+| Re-plan shows zero changes and second apply duplicates nothing | Pending |
+| All serving objects remain PAUSED throughout | Pending |
+| Destroy preserves provider-owned and external objects | Pending |
+
+Record unsupported Google assets only with confirmed ineligibility and a
+sanitized reason. A missing mandatory Meta check blocks release pending
+a recorded founder decision. Funding, unintended activation, audience
+mutation or an unauthorized diff fails verification.

@@ -3,6 +3,8 @@
 Example manifests live here. They are validated automatically by the Go test
 suite and contain no credentials or private deployment values.
 
+- [paid-acquisition](paid-acquisition/README.md) combines Matomo, Google Ads
+  Search and Instagram in a paused 30-day trial campaign with two variants.
 - [meta-website-campaign](meta-website-campaign/README.md) — primary v0.6.0
   quickstart: complete paused Meta Ads website conversion campaign from the
   Pixel/Dataset binding and Custom Conversion through the campaign, ad set,

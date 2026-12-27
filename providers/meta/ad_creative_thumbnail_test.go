@@ -36,7 +36,7 @@ func videoCreativeWithThumbnailHash(hash string) resource.Attributes {
 func seedVideoCreative(srv *graphServer, thumbnail graphObject) {
 	videoData := graphObject{
 		"video_id": testVideoID, "message": "Start your trial today.",
-		"title": "Try Sync Warehouse", "link_description": "Organize your sync catalog.",
+		"title": "Try Example App", "link_description": "Organize your projects.",
 		"call_to_action": graphObject{"type": "LEARN_MORE", "value": graphObject{"link": "https://example.com/trial"}},
 	}
 	for k, v := range thumbnail {

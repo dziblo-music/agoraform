@@ -2,6 +2,7 @@ package cli_test
 
 import (
 	"bytes"
+	"os"
 	"strings"
 	"testing"
 
@@ -93,4 +94,16 @@ func testStreams() (cli.IOStreams, *bytes.Buffer, *bytes.Buffer) {
 		Out:    stdout,
 		ErrOut: stderr,
 	}, stdout, stderr
+}
+
+// CLI tests opt into provider configuration with synthetic values only.
+func TestMain(m *testing.M) {
+	for _, key := range strings.Fields(`MATOMO_URL MATOMO_SITE_ID MATOMO_CONTAINER_ID MATOMO_TOKEN_AUTH
+	GOOGLE_ADS_CLIENT_ID GOOGLE_ADS_CLIENT_SECRET GOOGLE_ADS_CUSTOMER_ID GOOGLE_ADS_LOGIN_CUSTOMER_ID GOOGLE_ADS_DEVELOPER_TOKEN GOOGLE_ADS_REFRESH_TOKEN
+	META_ACCESS_TOKEN META_AD_ACCOUNT_ID`) {
+		if err := os.Unsetenv(key); err != nil {
+			panic(err)
+		}
+	}
+	os.Exit(m.Run())
 }

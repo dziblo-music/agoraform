@@ -1,0 +1,189 @@
+apiVersion: agoraform.io/v1alpha1
+resources:
+- address: matomo.container.main
+  attributes:
+    name: Main Website
+    context: web
+
+- address: matomo.variable.config
+  attributes:
+    container:
+      $ref: matomo.container.main
+    type: matomoConfiguration
+    name: Matomo Configuration
+    matomoUrl: https://matomo.example.com
+    siteId: 1
+    enableLinkTracking: true
+    userId:
+      $ref: matomo.variable.user_id
+
+- address: matomo.variable.trial_id
+  attributes:
+    container:
+      $ref: matomo.container.main
+    type: dataLayer
+    key: trialId
+    name: Trial ID
+
+- address: matomo.tag.google_ads_trial_started
+  attributes:
+    container:
+      $ref: matomo.container.main
+    type: googleAdsConversion
+    name: Google Ads trial started
+    trigger:
+      $ref: matomo.trigger.trial_started
+    conversionId:
+      $ref: googleads.conversion_action.trial_started
+      output: conversionId
+    conversionLabel:
+      $ref: googleads.conversion_action.trial_started
+      output: conversionLabel
+    conversionTransactionId:
+      $ref: matomo.variable.trial_id
+
+- address: matomo.variable.user_id
+  attributes:
+    container:
+      $ref: matomo.container.main
+    type: dataLayer
+    key: userId
+    name: User ID
+
+- address: matomo.trigger.initial
+  attributes:
+    container:
+      $ref: matomo.container.main
+    name: pageView
+    type: pageView
+
+- address: matomo.tag.initial
+  attributes:
+    container:
+      $ref: matomo.container.main
+    name: Track pageView
+    type: matomoAnalytics
+    matomoConfiguration:
+      $ref: matomo.variable.config
+    trigger:
+      $ref: matomo.trigger.initial
+    trackingType: pageview
+    documentTitle: '{{PageTitle}}'
+    customUrl: '{{PageUrl}}'
+
+- address: matomo.trigger.route
+  attributes:
+    container:
+      $ref: matomo.container.main
+    name: historyChange
+    type: historyChange
+
+- address: matomo.tag.route
+  attributes:
+    container:
+      $ref: matomo.container.main
+    name: Track historyChange
+    type: matomoAnalytics
+    matomoConfiguration:
+      $ref: matomo.variable.config
+    trigger:
+      $ref: matomo.trigger.route
+    trackingType: pageview
+    documentTitle: '{{PageTitle}}'
+    customUrl: '{{PageUrl}}'
+
+- address: matomo.trigger.signup_started
+  attributes:
+    container:
+      $ref: matomo.container.main
+    name: signupStarted
+    type: customEvent
+    event: signupStarted
+
+- address: matomo.tag.signup_started
+  attributes:
+    container:
+      $ref: matomo.container.main
+    name: Track signupStarted
+    type: matomoAnalytics
+    matomoConfiguration:
+      $ref: matomo.variable.config
+    trigger:
+      $ref: matomo.trigger.signup_started
+    eventCategory: Acquisition
+    eventAction: signupStarted
+
+- address: matomo.trigger.trial_started
+  attributes:
+    container:
+      $ref: matomo.container.main
+    name: trialStarted
+    type: customEvent
+    event: trialStarted
+
+- address: matomo.tag.trial_started
+  attributes:
+    container:
+      $ref: matomo.container.main
+    name: Track trialStarted
+    type: matomoAnalytics
+    matomoConfiguration:
+      $ref: matomo.variable.config
+    trigger:
+      $ref: matomo.trigger.trial_started
+    eventCategory: Acquisition
+    eventAction: trialStarted
+
+- address: matomo.goal.trial_started
+  attributes:
+    name: Trial Started
+    matchAttribute: event_action
+    pattern: trialStarted
+
+- address: matomo.trigger.activated
+  attributes:
+    container:
+      $ref: matomo.container.main
+    name: activated
+    type: customEvent
+    event: activated
+
+- address: matomo.tag.activated
+  attributes:
+    container:
+      $ref: matomo.container.main
+    name: Track activated
+    type: matomoAnalytics
+    matomoConfiguration:
+      $ref: matomo.variable.config
+    trigger:
+      $ref: matomo.trigger.activated
+    eventCategory: Acquisition
+    eventAction: activated
+
+- address: matomo.trigger.subscription_started
+  attributes:
+    container:
+      $ref: matomo.container.main
+    name: subscriptionStarted
+    type: customEvent
+    event: subscriptionStarted
+
+- address: matomo.tag.subscription_started
+  attributes:
+    container:
+      $ref: matomo.container.main
+    name: Track subscriptionStarted
+    type: matomoAnalytics
+    matomoConfiguration:
+      $ref: matomo.variable.config
+    trigger:
+      $ref: matomo.trigger.subscription_started
+    eventCategory: Acquisition
+    eventAction: subscriptionStarted
+
+- address: matomo.goal.subscription_started
+  attributes:
+    name: Paid Subscription
+    matchAttribute: event_action
+    pattern: subscriptionStarted

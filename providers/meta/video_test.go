@@ -613,3 +613,19 @@ func TestResumableServerJSONIsValid(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestCreateVideoRejectsChangedSourceBeforeStart(t *testing.T) {
+	t.Parallel()
+	srv := newResumableVideoServer(t)
+	httpSrv := srv.start()
+	defer httpSrv.Close()
+	p := testProvider(t, httpSrv)
+	local := localMP4(t, "demo.mp4")
+	local = resource.NewLocalAsset(local.Path, local.Digest, local.Size, local.MediaType, func() (io.ReadCloser, error) { return nil, errors.New("changed source") })
+	if _, err := p.Create(context.Background(), videoResourceFrom(t, "demo", local)); err == nil {
+		t.Fatal("expected open failure")
+	}
+	if start, _, _, _, _ := srv.counts(); start != 0 {
+		t.Fatal("started upload before checking source")
+	}
+}
