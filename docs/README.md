@@ -5,6 +5,7 @@ guides lives here.
 
 ## Contents
 
+- [v0.7 paid acquisition example](../examples/paid-acquisition/README.md)
 - [v0.7 production hardening and upgrade from v0.6](v0.7.md)
 - [Manifest format (0.1.0)](manifest.md)
 - [Plan engine (0.1.0)](plan.md)
