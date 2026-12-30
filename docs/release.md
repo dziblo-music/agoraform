@@ -4,9 +4,9 @@ Agoraform versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2
 
 | Place | Form | Example |
 | --- | --- | --- |
-| SemVer identifier | `MAJOR.MINOR.PATCH` with optional pre-release/build metadata | `0.5.0`, `0.5.0-rc.1` |
-| Git tag | `v` + SemVer identifier (Go module convention) | `v0.5.0` |
-| `agoraform --version` | SemVer identifier, no `v` prefix | `0.5.0` |
+| SemVer identifier | `MAJOR.MINOR.PATCH` with optional pre-release/build metadata | `0.7.0`, `0.7.0-rc.1` |
+| Git tag | `v` + SemVer identifier (Go module convention) | `v0.7.0` |
+| `agoraform --version` | SemVer identifier, no `v` prefix | `0.7.0` |
 | Untagged local/CI builds | pre-release of `0.0.0` | `0.0.0-dev` |
 
 Until 1.0.0, a MINOR bump in the `0.x` series may include breaking CLI or
@@ -28,50 +28,14 @@ The release process pins the build and release toolchain:
 Updating one of these pins is a reviewed repository change, not an implicit
 part of cutting a release.
 
-## What v0.5.0 ships
+## v0.7.0 release scope
 
-v0.5.0 is a maturity and completeness release, not a new-provider release. It
-keeps Matomo and Google Ads and completes the supported lifecycle for
-resources present in the manifest and bound in state:
-
-```text
-validate -> plan -> apply -> plan -> import/adopt -> destroy
-```
-
-v0.5.0 ships:
-
-- provider-neutral `agoraform destroy` with interactive confirmation or
-  `--auto-approve`;
-- Agoraform-managed `matomo.container` greenfield bootstrap, while
-  `MATOMO_CONTAINER_ID` continues to select an externally managed container
-  that destroy never deletes;
-- `matomo.variable` `type: matomoConfiguration`;
-- Matomo destroy for goals, Data Layer and Matomo Configuration variables,
-  triggers, tags, and managed containers, including publication interaction;
-- Google Ads destroy/remove for every v0.3/v0.4 resource type, with
-  customer and campaign conversion goals remaining provider-owned;
-- cross-provider `{ $ref, output }` selectors and import reconstruction of
-  unique bound outputs;
-- `matomo.tag` `type: googleAdsConversion` consuming Google Ads conversion
-  ID and label;
-- the complete `examples/matomo-googleads/` lifecycle example, plus the
-  retained v0.1–v0.4 examples.
-
-`agoraform destroy` is explicit. Removing a resource from the manifest does
-not destroy or prune it. State-only identities are preserved. Destroy may
-complete supported teardown while preserving provider-owned Google Ads
-bindings; that run must report the remnants and return non-zero.
-
-v0.5.0 does **not** add Meta Ads or other new providers, provision Matomo
-websites, manage Google Ads billing or customer accounts, emit application
-events, implement cross-provider transactional rollback, or add a drift
-command.
-
-Release archives contain the binary, license/notice files, README, changelog,
-the v0.1 goal example, the v0.2 Matomo conversion example, the v0.3 Google
-Ads conversion example, the v0.4 Google Ads Search campaign example, and the
-complete v0.5 Matomo + Google Ads lifecycle example (including the
-external-container variant).
+The [paid acquisition campaign](../examples/paid-acquisition/README.md)
+is the acceptance example for [#112](https://github.com/dziblo-music/agoraform/issues/112)
+and [#113](https://github.com/dziblo-music/agoraform/issues/113). It combines
+Matomo tracking and publication, Google Search and Instagram delivery.
+See the [upgrade guide](v0.7.md) for external Meta media compatibility,
+managed image migration and operational limits.
 
 ## Platform matrix
 
@@ -82,12 +46,12 @@ external-container variant).
 Windows arm64 is omitted. Archives are `.tar.gz` except Windows (`.zip`). Each
 release includes `checksums.txt`.
 
-## Before tagging v0.5.0
+## Before tagging v0.7.0
 
 Start from an up-to-date `main` after the release-preparation pull request is
 merged and required CI is green.
 
-1. Confirm [CHANGELOG.md](../CHANGELOG.md) contains the dated `0.5.0` release
+1. Confirm [CHANGELOG.md](../CHANGELOG.md) contains the dated `0.7.0` release
    notes and no release-blocking work remains open.
 2. Update local `main` and confirm the intended tag commit is clean and on
    `main`:
@@ -112,35 +76,35 @@ merged and required CI is green.
 
    `gofmt -l .` must print nothing. An untagged local build is expected to
    print `0.0.0-dev`; tag-version injection is verified by the release workflow.
-4. Confirm the example test suite still validates every shipped example,
-   including `examples/matomo-googleads/agoraform.yaml` and
-   `examples/matomo-googleads/external/agoraform.yaml`.
-5. Configure a **dedicated non-production Matomo site** and a
-   **non-production Google Ads account** using the runtime credentials
-   documented in [local configuration](local-configuration.md) and
-   [Google Ads setup](google-ads-setup.md). Use a Google Ads test account
-   when practical. Do not use production Matomo or advertiser accounts for
-   release mutation verification.
-6. Validate and plan the shipped v0.5 lifecycle example before creating the
-   immutable tag:
+4. Run the release configuration checks from a clean checkout.
 
    ```bash
-   cp examples/matomo-googleads/agoraform.yaml ./agoraform.yaml
-   agoraform validate
-   agoraform plan
+   goreleaser check
+   goreleaser release --snapshot --clean
    ```
 
-   Omit `MATOMO_CONTAINER_ID` for the managed-container manifest. `validate`
-   must authenticate successfully without printing configured secrets.
-   `plan` must succeed without mutation.
+   Verify all five checksums and archive contents as described below.
+   Snapshot versions derive from the latest tag. Check the candidate
+   version independently without creating a tag.
 
-## Tagging v0.5.0
+   ```bash
+   go build -ldflags "-X github.com/dziblo-music/agoraform/internal/cli.Version=0.7.0" -o agoraform ./cmd/agoraform
+   test "$(./agoraform --version)" = "0.7.0"
+   ```
+
+5. Complete the [example verification](#v070-example-verification) below.
+   Check the base and both variants offline. Require separate authorization
+   for isolated provider checks and record their results privately.
+   Pending provider evidence blocks tagging even when CI passes.
+6. Obtain explicit release approval for the verified commit.
+
+## Tagging v0.7.0
 
 Create an annotated tag on the verified `main` commit and push only the tag:
 
 ```bash
-git tag -a v0.5.0 -m "Agoraform 0.5.0"
-git push origin v0.5.0
+git tag -a v0.7.0 -m "Agoraform 0.7.0"
+git push origin v0.7.0
 ```
 
 The release workflow listens for `v*`, validates strict SemVer 2.0 syntax,
@@ -150,13 +114,14 @@ then runs pinned GoReleaser 2.17.1.
 
 A successful run creates a **draft** GitHub release. Do not publish the draft
 until the manual verification below succeeds. A release binary built from
-tag `v0.5.0` must report exactly `0.5.0`.
+tag `v0.7.0` must report exactly `0.7.0`.
 
 ## Manual verification of the draft release
 
 Use a clean machine or environment that does not rely on a binary from the git
-worktree. Perform remote mutation checks only against the designated
-non-production Matomo site and Google Ads account.
+worktree. Apply the provider gate below to every remote check.
+Use isolated, separately authorized test targets for all three providers.
+Keep adapted manifests and state outside the checkout.
 
 ### 1. Verify the artifact and version
 
@@ -171,22 +136,14 @@ non-production Matomo site and Google Ads account.
    agoraform --version
    ```
 
-   It must print exactly `0.5.0`, not `v0.5.0` and not `0.0.0-dev`.
-5. Confirm the archive contains:
-
-   ```text
-   examples/agoraform.yaml
-   examples/README.md
-   examples/matomo-conversion/agoraform.yaml
-   examples/matomo-conversion/README.md
-   examples/googleads-conversion/agoraform.yaml
-   examples/googleads-conversion/README.md
-   examples/googleads-search/agoraform.yaml
-   examples/googleads-search/README.md
-   examples/matomo-googleads/agoraform.yaml
-   examples/matomo-googleads/README.md
-   examples/matomo-googleads/external/agoraform.yaml
-   ```
+   It must print exactly `0.7.0`, not `v0.7.0` and not `0.0.0-dev`.
+5. Compare each archive with the explicit list in [GoReleaser](../.goreleaser.yaml)
+   and the executable for that platform. Reject unexpected files. Compare
+   `docs/v0.7.md` and all tracked non-Go files under `examples/` byte for
+   byte with the tagged checkout. Include the Meta and multi-file examples,
+   paid acquisition manifests, both variant files, READMEs and all sample
+   media. Run source-based tests from the checkout, since the archives
+   omit Go test sources and the copy tool.
 
 ### 2. Verify Matomo greenfield lifecycle
 
@@ -294,13 +251,21 @@ Removing a resource from the copied manifest and running `plan` or `apply`
 must not destroy that remote object. Destroy still requires the resource to
 be present in both the manifest and local state.
 
-### 6. Publish the GitHub release
+### 6. Verify the three-provider campaign
 
-Only after the artifact/version, Matomo greenfield, Google Ads lifecycle,
-cross-provider conversion, zero-change planning, import-without-mutation,
-destroy remnant reporting, and partial-destroy retry checks all pass should
-the draft GitHub release be published. Then close issue #72 and milestone
-0.5.0.
+Repeat the [provider gate](#provider-gate-pending-separate-authorization)
+with the verified binary in an approved isolated environment. Follow the
+[example lifecycle](../examples/paid-acquisition/README.md#provider-lifecycle-requires-separate-authorization)
+for import order, retained resources and recovery. Confirm the second
+plan is empty, unchanged apply creates no duplicates and import leaves
+remote objects unchanged. Keep every serving resource paused.
+
+### 7. Publication decision
+
+Keep the draft unpublished until artifact checks and all applicable
+lifecycle checks pass, including the three-provider gate and partial
+failure recovery. Obtain explicit publication approval. A green snapshot
+alone does not establish release readiness.
 
 ## Release config checks in CI
 
@@ -315,27 +280,10 @@ goreleaser check
 goreleaser release --snapshot --clean
 ```
 
-The snapshot uses the same `.goreleaser.yaml` platform/archive matrix without
-publishing a GitHub release. The example test suite automatically parses and
-validates shipped example manifests, including
-`examples/googleads-conversion/agoraform.yaml`,
-`examples/googleads-search/agoraform.yaml`,
-`examples/matomo-googleads/agoraform.yaml`, and
-`examples/matomo-googleads/external/agoraform.yaml`, against the provider
-schema. These checks catch cross-platform build, example-schema, and archive
-configuration failures before an immutable tag is created.
-
-## Out of scope for v0.5.0 distribution
-
-Homebrew, Chocolatey, Scoop, OS package repositories, container images, hosted
-services, new providers including Meta Ads, Matomo website/site provisioning,
-Google Ads billing/customer-account lifecycle, Performance Max/Display/Video/
-Shopping/App/Dynamic Search Ads campaign families, automated optimization,
-creative generation, image/video assets, offline/call/app conversion
-workflows, application instrumentation, drift detection, automatic
-manifest-prune destruction, cross-provider transactional rollback, scheduled
-publication, approval workflows, and remote state are not part of this
-release.
+CI verifies SHA-256 checksums and compares the upgrade guide and tracked
+non-Go examples with each snapshot archive. Example tests validate provider
+schemas and exercise the paid acquisition graph with blocked transports.
+They cannot prove live behavior.
 
 ## v0.7.0 example verification
 
@@ -411,6 +359,8 @@ only after review.
 | Attribution and cross-provider conversion outputs resolve | Pending |
 | Re-plan shows zero changes and second apply duplicates nothing | Pending |
 | All serving objects remain PAUSED throughout | Pending |
+| Import reconstructs references without remote writes | Pending |
+| Partial failure recovery succeeds without duplicate objects | Pending |
 | Destroy preserves provider-owned and external objects | Pending |
 
 Record unsupported Google assets only with confirmed ineligibility and a
