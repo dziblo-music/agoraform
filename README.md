@@ -36,6 +36,11 @@ finished creative, copy and application events. Your team monitors results,
 reviews search terms and decides whether to change bids, budgets or ads.
 Agoraform never optimizes campaigns from performance data.
 
+The [30-day paid acquisition example](examples/paid-acquisition/README.md)
+combines all three providers in one paused campaign workflow. Its
+[variants](examples/paid-acquisition/variants/README.md) demonstrate Google
+image and business assets and existing Meta media and audience references.
+
 ### Meta website campaigns
 
 The provider pins

@@ -19,7 +19,8 @@ and eligible Google Search images and logos. Existing Meta creative
 `imageHash` and `videoId` values still work without local media.
 
 See [upgrade notes](docs/v0.7.md) for the managed image syntax change and
-the three-provider acceptance scenario. Agoraform configures infrastructure.
+the [three-provider acceptance scenario](examples/paid-acquisition/README.md).
+Agoraform configures infrastructure.
 Creative production, application instrumentation, audience membership,
 performance monitoring and automated optimization remain outside its scope.
 
