@@ -1,22 +1,123 @@
 # Agoraform
 
-Marketing Infrastructure as Code.
+**Marketing Infrastructure as Code for humans and AI agents.**
 
-Agoraform is an open-source Go CLI for declaring marketing-platform
-configuration in YAML, reviewing changes with a non-mutating plan, and
-reconciling those changes through provider APIs.
+Agoraform is an open-source Go CLI and declarative execution layer for
+marketing infrastructure. Define marketing-platform configuration in YAML,
+review changes with a non-mutating plan, and reconcile supported resources
+through provider APIs.
+
+Start with [Matomo](providers/matomo/README.md),
+[Google Ads](providers/googleads/README.md), and
+[Meta Ads](providers/meta/README.md) using a shared workflow rather than
+separate orchestration logic for each platform.
+
+## Why Agoraform?
+
+AI agents can design campaigns, generate creative, and interact directly with
+marketing-platform APIs. For a one-off campaign, direct API access may be
+sufficient. Managing infrastructure over time, however, requires more than
+executing a sequence of API calls.
+
+Just as infrastructure as code complements AI agents that provision cloud
+resources, marketing infrastructure as code gives marketers, engineers, and
+agents a persistent, reviewable definition of the configuration they manage.
+
+Agoraform separates **deciding what should change** from **managing how those
+changes are applied**:
+
+- **Declarative desired state:** store campaign and tracking configuration in
+  YAML that can be reviewed, versioned, and reused.
+- **Reviewable changes:** inspect a non-mutating plan before changing remote
+  resources, including changes to managed budgets and serving status.
+- **Repeatable execution:** reconcile supported resources against live state
+  and retain provider identities in local state instead of relying on an
+  agent's conversation history.
+- **Cross-platform dependencies:** use logical references and declared outputs
+  to connect resources and apply prerequisites in dependency order.
+- **Existing infrastructure:** import or reference supported remote resources
+  without treating every resource as a new creation.
+- **Explicit lifecycle boundaries:** new serving resources default to paused
+  where supported; teardown is a separate, explicitly confirmed operation.
+- **Agent independence:** use the same manifests and CLI whether a person,
+  script, CI pipeline, or AI agent is driving the workflow.
+
+The goal is not to replace marketing expertise or campaign optimization. It
+is to avoid rebuilding resource management, validation, dependency ordering,
+and state reconciliation for every campaign or every agent.
+
+## AI-powered marketing workflows
+
+Agoraform can be used by an AI agent through its existing CLI. The agent can
+help design a campaign, generate or revise the manifest, inspect a plan, and
+propose changes based on performance data. Agoraform handles the supported
+infrastructure operations; the decision to enable spend or change campaign
+strategy remains with the user or the surrounding automation.
+
+```mermaid
+flowchart TD
+    H[Human or marketing team] -->|Goals, budget, constraints| A[AI agent or automation]
+    A -->|Propose desired state| M[YAML manifest]
+    M --> E[Agoraform]
+    E -->|Non-mutating plan| R[Human or external approval workflow]
+    R -->|Authorize apply| E
+    E -->|Reconcile supported resources| P[Matomo, Google Ads, Meta Ads]
+    P -->|Performance data via separate reporting| A
+```
+
+A typical workflow is:
+
+1. Define marketing objectives, budgets, audiences, and measurement needs.
+2. Have a person or agent write the desired configuration and supply
+   finished creative assets.
+3. Run `agoraform validate` and `agoraform plan` to check the configuration
+   and review the proposed changes.
+4. After review, run `agoraform apply` and then `agoraform plan` again to
+   verify convergence of the supported configuration.
+5. Verify application events, conversion tracking, and campaign readiness
+   independently before enabling spend.
+6. Analyze campaign performance outside Agoraform, update the manifest when
+   changes are warranted, and repeat the review and reconciliation cycle.
+
+Agoraform does not require an AI model or provide one of its own. It does not
+currently generate marketing strategies or creative, collect campaign
+performance data for optimization, or make autonomous bidding decisions.
+`apply` builds a fresh plan; it does not execute an immutable, previously
+approved plan artifact. Approval and spend policies must currently be
+implemented by the surrounding workflow.
+
+## Project direction
+
+Agoraform aims to become a dependable, model-agnostic infrastructure layer
+for AI-assisted marketing and for teams that prefer marketing as code without
+AI. The priority is to make the existing providers reliable and prove their
+value in complete campaign workflows before expanding platform coverage.
+
+Potential future improvements include:
+
+- Structured, machine-readable plans and diagnostics for agents and CI.
+- First-class agent integrations, such as a dedicated skill or MCP server.
+- Budget and lifecycle policies, approval enforcement, and execution history.
+- Shared state and locking for teams and concurrent automation.
+- Automated verification of supported tracking and campaign configuration.
+
+These are areas for exploration, not guarantees of the current release or
+commitments to a release date. See [current development limitations](#current-development-limitations)
+for the boundaries of the existing implementation.
+
+## Core workflow
 
 The provider-neutral workflow is:
 
 ```text
-validate -> plan -> apply -> plan -> import/adopt -> destroy
+validate -> plan -> apply -> plan
 ```
 
-`import` adopts supported existing remote objects without mutating them.
-`destroy` tears down managed resources that are present in the manifest and
-bound in state, in reverse dependency order, after an explicit confirmation
-(or `--auto-approve`). Removing a resource from the manifest does not
-destroy or prune it.
+Use `import` to adopt supported existing remote objects without mutating them.
+Use `destroy` to tear down managed resources that are present in the manifest
+and bound in state, in reverse dependency order, after an explicit
+confirmation (or `--auto-approve`). Removing a resource from the manifest
+does not destroy or prune it.
 
 ## v0.7.0 preview
 
